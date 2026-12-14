@@ -1,0 +1,9 @@
+{
+  "name": "claude-style-theme",
+  "version": "1.0.0",
+  "description": "Warm cream and clay theme for OpenCode Desktop, inspired by Claude",
+  "private": true,
+  "exports": {
+    "./gui-experimental": "./gui-experimental.cjs"
+  }
+}
