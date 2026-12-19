@@ -14,7 +14,7 @@ using Microsoft.Win32;
 namespace ClaudeKit
 {
     [Flags]
-    internal enum Part { None = 0, Look = 1, Commands = 2, Rules = 4, English = 8, Safety = 16, FreeModel = 32, Skills = 64, Humanizer = 128, All = 255 }
+    internal enum Part { None = 0, Look = 1, Commands = 2, Rules = 4, English = 8, Safety = 16, FreeModel = 32, Skills = 64, Humanizer = 128, Obscura = 256, All = 511 }
 
     /// <summary>What was added, kept so that it can be removed.</summary>
     internal class State
@@ -22,10 +22,10 @@ namespace ClaudeKit
         public Dictionary<string, string> Files = new Dictionary<string, string>();   // path inside the settings folder, SHA-256
         public Dictionary<string, string> Values = new Dictionary<string, string>();  // setting, the JSON text the kit wrote
         public string OldModel;                                                       // JSON text, or null when there was none
-        public bool MadeRules, MadeConfig;
+        public bool MadeRules, MadeConfig, MadeMcp;
     }
 
-    internal class Installer
+    internal partial class Installer
     {
         public const string Product = "OpenCode as Claude";
         public const string Model = "opencode/deepseek-v4.1-flash-free";
@@ -85,6 +85,7 @@ namespace ClaudeKit
             if ((parts & Part.Rules) != 0) Try("Working rules", delegate { AddRules("rules"); });
             if ((parts & Part.English) != 0) Try("English replies", delegate { AddRules("english"); });
             if ((parts & (Part.Safety | Part.FreeModel)) != 0) Try("Settings", delegate { ChangeConfig(parts); });
+            if ((parts & Part.Obscura) != 0) Try("Obscura", AddObscura);
             Try("Uninstall entry", Register);
             Save();
             Log(Problems.Count == 0 ? "Done." : "Finished with problems.");
@@ -101,8 +102,9 @@ namespace ClaudeKit
                     else if (File.Exists(file)) { File.Delete(file); Log("Removed " + pair.Key); RemoveEmpty(Path.GetDirectoryName(file)); }
                     state.Files.Remove(pair.Key);
                 });
-            Try("Working rules", delegate { RemoveRules("rules"); RemoveRules("english"); });
+            Try("Working rules", delegate { RemoveRules("rules"); RemoveRules("english"); RemoveRules("browsing"); });
             Try("Settings", RestoreConfig);
+            Try("Obscura", RemoveObscuraFiles);
             Save();
             if (Problems.Count > 0) return;
             if (!test) Registry.CurrentUser.DeleteSubKeyTree(RegistryKey, false);
@@ -265,6 +267,13 @@ namespace ClaudeKit
                 text = Jsonc.Remove(text, "agents", agent, "permissions");
                 if (IsEmpty(Jsonc.Get(text, "agents", agent))) text = Jsonc.Remove(text, "agents", agent);
                 if (IsEmpty(Jsonc.Get(text, "agents"))) text = Jsonc.Remove(text, "agents");
+            }
+            if (state.Values.TryGetValue("mcp.servers.obscura", out wrote))
+            {
+                if (Jsonc.Get(text, "mcp", "servers", "obscura") != wrote) Note("Kept the Obscura entry in your settings, because it was changed.");
+                else text = Jsonc.Remove(text, "mcp", "servers", "obscura");
+                if (state.MadeMcp && IsEmpty(Jsonc.Get(text, "mcp", "servers"))) text = Jsonc.Remove(text, "mcp", "servers");
+                if (state.MadeMcp && IsEmpty(Jsonc.Get(text, "mcp"))) text = Jsonc.Remove(text, "mcp");
             }
             if (state.Values.TryGetValue("model", out wrote) && Jsonc.Get(text, "model") == wrote)
                 text = state.OldModel == null ? Jsonc.Remove(text, "model") : Jsonc.Set(text, state.OldModel, "model");

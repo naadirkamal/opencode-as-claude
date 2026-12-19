@@ -27,7 +27,8 @@ namespace ClaudeKit
         private readonly Dictionary<Part, CheckBox> boxes = new Dictionary<Part, CheckBox>();
         private readonly bool uninstall;
         private readonly float scale;
-        private bool removed;
+        private readonly ProgressBar bar = new ProgressBar();
+        private bool removed, running;
 
         [DllImport("user32.dll")] private static extern bool SetProcessDPIAware();
 
@@ -56,7 +57,10 @@ namespace ClaudeKit
             using (var file = new StreamWriter(Path.Combine(dir, "test.log"), true) { AutoFlush = true })
             {
                 i.Log = file.WriteLine;
-                if (args.Contains("/uninstall")) i.Uninstall(); else i.Install(Part.All);
+                // Obscura is a large download, so it is tested only on request: /obscura, or /obscura:file for a copy on this computer.
+                string obscura = args.FirstOrDefault(a => a == "/obscura" || a.StartsWith("/obscura:"));
+                if (obscura != null && obscura.Length > 9) i.ObscuraZip = Path.GetFullPath(obscura.Substring(9));
+                if (args.Contains("/uninstall")) i.Uninstall(); else i.Install(obscura != null ? Part.All : Part.All & ~Part.Obscura);
             }
             return i.Problems.Count;
         }
@@ -71,7 +75,7 @@ namespace ClaudeKit
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(Px(660), Math.Min(Px(700), Screen.PrimaryScreen.WorkingArea.Height - Px(50)));
+            ClientSize = new Size(Px(660), Math.Min(Px(750), Screen.PrimaryScreen.WorkingArea.Height - Px(50)));
             Padding = new Padding(Px(20));
 
             title.Dock = DockStyle.Top; title.Font = new Font("Georgia", 18f); title.Height = Px(46);
@@ -90,8 +94,10 @@ namespace ClaudeKit
             start.Click += delegate { Run(); };
             close.Click += delegate { Close(); };
             AcceptButton = start; CancelButton = close;
+            bar.Dock = DockStyle.Bottom; bar.Height = Px(8); bar.Visible = false;
+            FormClosing += OnClosingWindow;
 
-            Controls.Add(page); Controls.Add(buttons); Controls.Add(status); Controls.Add(title);
+            Controls.Add(page); Controls.Add(bar); Controls.Add(buttons); Controls.Add(status); Controls.Add(title);
             FormClosed += delegate { RemoveSelf(); };
         }
 
@@ -114,6 +120,7 @@ namespace ClaudeKit
             Choice(Part.Commands, "Commands and agents", "/fix, /commit, /pr, /test, /simplify, /security-review, /explain and /remember, with two agents.", true);
             Choice(Part.Skills, "Skills under /", "Every skill you install gets its own / command, as in Claude Code.", true);
             Choice(Part.Humanizer, "Humanizer skill", "Makes AI-sounding text read naturally. Made by Siqi Chen, MIT licence.", true);
+            Choice(Part.Obscura, "Obscura browser", "Downloads Obscura (73 MB) from github.com. OpenCode tries it first and your own browser second.", false);
             Choice(Part.Rules, "Working rules", "OpenCode fixes and re-tests errors by itself, plans big changes and reports honestly.", true);
             Choice(Part.English, "Always reply in English", "Even when you write in another language.", true);
             Choice(Part.Safety, "Safety questions", "Asks before common delete commands, git push, git reset --hard and git clean.", true);
@@ -135,20 +142,36 @@ namespace ClaudeKit
             foreach (var pair in boxes) if (pair.Value.Checked) parts |= pair.Key;
             if (!uninstall && parts == Part.None) return;
 
-            // Only small local files are written, so this takes a moment and needs no progress bar.
             var log = new StringWriter();
             installer.Log = log.WriteLine;
-            UseWaitCursor = true;
-            try { if (uninstall) installer.Uninstall(); else installer.Install(parts); }
-            catch (Exception e) { installer.Problems.Add(e.Message); log.WriteLine(e); }
-            UseWaitCursor = false;
-            try { if (Directory.Exists(installer.Root)) File.WriteAllText(Path.Combine(installer.Root, "setup.log"), log.ToString()); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-            Finish(parts);
+            installer.Progress = delegate(int percent) { Ui(delegate { bar.Style = ProgressBarStyle.Continuous; bar.Value = Math.Min(percent, 100); }); };
+            running = true;
+            start.Enabled = page.Enabled = false;
+            bar.Style = ProgressBarStyle.Marquee; bar.Visible = true;
+            title.Text = uninstall ? "Removing..." : "Installing...";
+            if ((parts & Part.Obscura) != 0) status.Text = "Downloading Obscura can take a few minutes. Please keep this window open.";
+            new Thread(delegate()
+            {
+                try { if (uninstall) installer.Uninstall(); else installer.Install(parts); }
+                catch (Exception e) { installer.Problems.Add(e.Message); log.WriteLine(e); }
+                try { if (Directory.Exists(installer.Root)) File.WriteAllText(Path.Combine(installer.Root, "setup.log"), log.ToString()); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                Ui(delegate { Finish(parts); });
+            }) { IsBackground = true }.Start();
+        }
+
+        private void Ui(Action action) { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(action); } catch (InvalidOperationException) { } }
+
+        private void OnClosingWindow(object sender, FormClosingEventArgs e)
+        {
+            if (!running) return;
+            e.Cancel = true;
+            if (!uninstall && MessageBox.Show(this, "Stop the installation?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) installer.Stop = true;
         }
 
         private void Finish(Part parts)
         {
             bool ok = installer.Problems.Count == 0;
+            running = false; bar.Visible = false; page.Enabled = true;
             page.Controls.Clear();
             start.Visible = false; close.Text = "Close"; close.Focus();
             removed = uninstall && ok;
@@ -172,6 +195,11 @@ namespace ClaudeKit
                 Line("Use the commands", Color.Black, true);
                 Line("Type / in the message box. For example: /fix the login page shows an error", Color.Black, false);
                 Line("/commit and /pr need Git. /pr also needs the GitHub CLI.", Muted, false);
+            }
+            if ((parts & Part.Obscura) != 0 && ok)
+            {
+                Line("Use Obscura", Color.Black, true);
+                Line("Ask OpenCode to open a web page. Obscura works in the background, so no window opens. You find it under Settings > Extensions.", Color.Black, false);
             }
             string exe = Installer.FindOpenCode();
             if (exe == null) return;

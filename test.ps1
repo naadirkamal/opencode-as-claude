@@ -1,12 +1,15 @@
 # Checks the built setup in temporary folders. It does not touch your own OpenCode settings.
+# To check the Obscura part too, pass a copy of obscura-x86_64-windows.zip, or "download" to fetch it.
+param([string]$Obscura)
 $ErrorActionPreference = 'Stop'
 $exe = Join-Path $PSScriptRoot 'dist\OpenCode-as-Claude-Setup.exe'
 $base = Join-Path ([IO.Path]::GetTempPath()) "oac-test-$PID"
 $script:failed = 0
 
-function Invoke-Setup([string]$Dir, [switch]$Uninstall) {
+function Invoke-Setup([string]$Dir, [switch]$Uninstall, [string]$Extra) {
     $arguments = @("`"/test:$Dir`"")
     if ($Uninstall) { $arguments += '/uninstall' }
+    if ($Extra) { $arguments += "`"$Extra`"" }
     (Start-Process $exe -ArgumentList $arguments -Wait -PassThru).ExitCode
 }
 function Assert-That([string]$Name, [bool]$Ok) {
@@ -71,6 +74,35 @@ try {
     [IO.File]::WriteAllText("$c\opencode.json", '{ "model": ')
     Assert-That 'broken: reports a problem' ((Invoke-Setup $four) -gt 0)
     Assert-That 'broken: file is not changed' ([IO.File]::ReadAllText("$c\opencode.json") -eq '{ "model": ')
+
+    # 5. Obscura
+    if ($Obscura) {
+        $option = if ($Obscura -eq 'download') { '/obscura' } else { "/obscura:$((Resolve-Path $Obscura).Path)" }
+        $five = "$base\obscura"; $c = "$five\.config\opencode"; $o = "$five\OpenCodeAsClaude\obscura"
+        Assert-That 'obscura: installs' ((Invoke-Setup $five -Extra $option) -eq 0)
+        $entry = (Get-Content "$c\opencode.json" -Raw | ConvertFrom-Json).mcp.servers.obscura
+        Assert-That 'obscura: entry points to the program' ((Test-Path $entry.command[0]) -and $entry.command[1] -eq 'mcp')
+        Assert-That 'obscura: program starts' ((& "$o\obscura.exe" --version) -like 'obscura *')
+        Assert-That 'obscura: browsing rule' ((Get-Content "$c\AGENTS.md" -Raw).Contains('OBSCURA FIRST'))
+        Assert-That 'obscura: no download is left' (-not (Get-ChildItem "$five\OpenCodeAsClaude" | Where-Object Name -match 'part|new'))
+        $before = Get-Snapshot $c
+        Assert-That 'obscura: installing twice changes nothing' ((Invoke-Setup $five -Extra $option) -eq 0 -and (Get-Snapshot $c) -eq $before)
+        Assert-That 'obscura: uninstalls' ((Invoke-Setup $five -Uninstall) -eq 0 -and -not (Test-Path $o) -and -not (Get-ChildItem $c -Recurse -File))
+
+        $six = "$base\own obscura"; $c = "$six\.config\opencode"
+        New-Item -ItemType Directory -Force $c | Out-Null
+        [IO.File]::WriteAllText("$c\opencode.json", "{`n  `"mcp`": { `"servers`": { `"obscura`": { `"type`": `"local`", `"command`": [`"mine`"] } } }`n}`n")
+        $before = Get-Snapshot $c
+        Assert-That 'own obscura: is kept' ((Invoke-Setup $six -Extra $option) -eq 0 -and (Get-Content "$c\opencode.json" -Raw).Contains('"mine"') -and -not (Test-Path "$six\OpenCodeAsClaude\obscura"))
+        Assert-That 'own obscura: everything is as before' ((Invoke-Setup $six -Uninstall) -eq 0 -and (Get-Snapshot $c) -eq $before)
+    }
+
+    # 6. A download that is not the expected file
+    $seven = "$base\tampered"; $c = "$seven\.config\opencode"
+    New-Item -ItemType Directory -Force $seven | Out-Null
+    [IO.File]::WriteAllText("$seven\fake.zip", 'not obscura')
+    Assert-That 'tampered: reports a problem' ((Invoke-Setup $seven -Extra "/obscura:$seven\fake.zip") -eq 1)
+    Assert-That 'tampered: nothing is installed or connected' (-not (Test-Path "$seven\OpenCodeAsClaude\obscura") -and -not (Get-Content "$c\opencode.json" -Raw).Contains('obscura') -and -not (Get-Content "$c\AGENTS.md" -Raw).Contains('OBSCURA FIRST'))
 }
 finally { if (Test-Path $base) { Remove-Item $base -Recurse -Force } }
 

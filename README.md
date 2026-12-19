@@ -20,13 +20,14 @@ inspired by Claude Code. It works with free models.
 | **Commands** | Eight new commands, listed below |
 | **Skills under `/`** | Every skill you install gets its own `/` command. OpenCode alone calls skills with `@` |
 | **Humanizer skill** | Makes AI-sounding text read naturally. Made by [Siqi Chen](https://github.com/blader/humanizer) |
+| **Obscura browser** | Optional. OpenCode reads web pages with [Obscura](https://github.com/h4ckf0r0day/obscura) first, and uses your own browser when that does not work |
 | **Agents** | `selffix` finds, fixes and re-tests errors. `reviewer` checks code and cannot edit files |
 | **Working rules** | OpenCode keeps going until a fix is tested, plans big changes first and reports honestly |
 | **Always reply in English** | Even when you write in another language |
 | **Safety questions** | Asks before common delete commands, `git push`, `git reset --hard` and `git clean` |
 | **Free default model** | New chats start with DeepSeek V4.1 Flash Free |
 
-You can switch off any part in the setup window.
+You can choose the parts in the setup window. Obscura is off unless you tick it, because it is a 73 MB download.
 
 ## Commands
 
@@ -83,6 +84,23 @@ administrator password.
 - Start a new session for each new task. Long sessions make free models less reliable.
 - Paste the whole error message after `/fix`, not only the last line.
 
+## Web pages with Obscura
+
+[Obscura](https://github.com/h4ckf0r0day/obscura) is an open-source browser made for AI tools. If you tick it in the
+setup, OpenCode follows this order:
+
+1. **Obscura** for every page it can open.
+2. **Your own browser** when Obscura shows an error, an empty page or a security check, or when a page needs your login.
+
+Just ask, for example: `Open https://en.wikipedia.org/wiki/Qatar, take a screenshot and tell me the capital`.
+
+- Obscura has no window. Add "take a screenshot" to see what it sees. You find it under **Settings > Extensions > MCPs**.
+- For your own browser, OpenCode uses its in-app browser, or your Chrome if you have the
+  [browse](https://github.com/anomalyco/browse) tool.
+- Many job sites, video sites and sites with security checks do not work in Obscura.
+- All chats share one Obscura page, so use it in one chat at a time.
+- The kit does not turn on Obscura's stealth mode.
+
 ## What it cannot do
 
 - It does not make a free model as capable as Claude. Results depend on the model you choose.
@@ -92,7 +110,8 @@ administrator password.
 
 ## Privacy
 
-- The kit collects nothing and does not use the internet.
+- The kit collects nothing. It uses the internet only to download Obscura, if you tick it.
+- Obscura connects to the websites that OpenCode opens. It has none of your logins.
 - What you type in OpenCode goes to the provider of the model you use. Free models may have their own rules about using
   that data, so do not send them confidential files.
 
@@ -101,8 +120,9 @@ administrator password.
 Everything is for the current user only.
 
 - `%USERPROFILE%\.config\opencode`: new files under `plugins`, `agents`, `commands` and `skills`, a marked section in `AGENTS.md`,
-  and the default model and safety questions in `opencode.json`
-- `%USERPROFILE%\OpenCodeAsClaude`: a copy of the setup for removal, a list of what was added and `setup.log`
+  and the default model, safety questions and Obscura entry in `opencode.json`
+- `%USERPROFILE%\OpenCodeAsClaude`: a copy of the setup for removal, a list of what was added, `setup.log` and
+  Obscura
 - `HKEY_CURRENT_USER`: the uninstall entry
 
 Files and permissions you made yourself are never overwritten. Before the first change, `AGENTS.md` and `opencode.json`
@@ -123,6 +143,8 @@ To switch off only the look, choose another theme. All of its styling belongs to
 | A command is missing | Look in `OpenCodeAsClaude\setup.log` in your user folder. A command of your own with the same name is kept |
 | A skill is missing under `/` | Close OpenCode fully and open it again. Skills in a project folder work only in that project |
 | An older chat uses another model | Chats keep their model. Start a new chat |
+| Obscura was not installed | Check your internet connection and run the setup again |
+| A page is empty or asks for a security check | Ask OpenCode to use your own browser |
 | `/commit` says Git was not found | Install Git, then close OpenCode fully and open it again |
 | The look changed after an OpenCode update | Please open an [issue](../../issues) with your OpenCode version |
 
@@ -132,7 +154,7 @@ Nothing is downloaded. The C# compiler is part of Windows.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1
-powershell -ExecutionPolicy Bypass -File test.ps1
+powershell -ExecutionPolicy Bypass -File test.ps1 -Obscura download
 ```
 
 The result is `dist\OpenCode-as-Claude-Setup.exe`. The tests run in temporary folders and do not touch your settings.
@@ -142,4 +164,5 @@ You can also install by hand: copy the folders in `src\opencode` to `%USERPROFIL
 ## License
 
 [MIT](LICENSE). The humanizer skill is by Siqi Chen and has its own
-[MIT license](src/opencode/skills/humanizer/LICENSE).
+[MIT license](src/opencode/skills/humanizer/LICENSE). Obscura is not part of this project. The setup downloads version
+0.2.9 from its makers and checks it against a fixed SHA-256 checksum. It has the Apache 2.0 license.
