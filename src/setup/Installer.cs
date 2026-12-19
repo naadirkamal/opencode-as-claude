@@ -14,7 +14,7 @@ using Microsoft.Win32;
 namespace ClaudeKit
 {
     [Flags]
-    internal enum Part { None = 0, Look = 1, Commands = 2, Rules = 4, English = 8, Safety = 16, FreeModel = 32, Skills = 64, All = 127 }
+    internal enum Part { None = 0, Look = 1, Commands = 2, Rules = 4, English = 8, Safety = 16, FreeModel = 32, Skills = 64, Humanizer = 128, All = 255 }
 
     /// <summary>What was added, kept so that it can be removed.</summary>
     internal class State
@@ -80,6 +80,7 @@ namespace ClaudeKit
             state = Load();
             if ((parts & Part.Look) != 0) Try("Look", delegate { Copy("plugins/claude-style-theme/"); });
             if ((parts & Part.Skills) != 0) Try("Skills under /", delegate { Copy("plugins/skill-commands/"); });
+            if ((parts & Part.Humanizer) != 0) Try("Humanizer skill", delegate { CopySkill("humanizer"); });
             if ((parts & Part.Commands) != 0) Try("Commands and agents", delegate { Copy("agents/"); Copy("commands/"); });
             if ((parts & Part.Rules) != 0) Try("Working rules", delegate { AddRules("rules"); });
             if ((parts & Part.English) != 0) Try("English replies", delegate { AddRules("english"); });
@@ -123,6 +124,14 @@ namespace ClaudeKit
         private void Note(string text) { Notes.Add(text); Log(text); }
 
         // Files
+
+        // A skill is one unit, so it is not mixed with the files of a copy the user already has.
+        private void CopySkill(string name)
+        {
+            string key = "skills/" + name + "/SKILL.md";
+            if (Directory.Exists(Path.Combine(Config, "skills", name)) && !state.Files.ContainsKey(key)) { Note("Kept your own " + name + " skill."); return; }
+            Copy("skills/" + name + "/");
+        }
 
         private void Copy(string folder)
         {

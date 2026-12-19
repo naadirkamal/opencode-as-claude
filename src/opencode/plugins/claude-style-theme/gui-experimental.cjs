@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const gui = require("@opencode/plugin/gui");
+const { onCleanup } = require("solid-js");
 
 const light = {
   palette: {
@@ -133,7 +134,7 @@ const css = `
   visibility: hidden !important;
 }
 [data-theme$=":claude-style"] [data-component="new-session-wordmark"]::before {
-  content: "What shall we build today?";
+  content: var(--cs-greeting, "Hello");
   position: absolute;
   inset: 0;
   display: flex;
@@ -149,8 +150,22 @@ const css = `
 }
 `;
 
+function greeting(hour) {
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function showGreeting() {
+  document.documentElement.style.setProperty("--cs-greeting", JSON.stringify(greeting(new Date().getHours())));
+}
+
 exports.default = gui.Plugin.define({
   setup(plugin) {
+    showGreeting();
+    // Checked every minute, so it also changes while OpenCode stays open.
+    const timer = setInterval(showGreeting, 60000);
+    onCleanup(() => clearInterval(timer));
     plugin.add(gui.Style, css);
     plugin.add(gui.Theme, { id: "claude-style", name: "Claude Style", light, dark });
   },

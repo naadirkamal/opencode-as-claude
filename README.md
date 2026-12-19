@@ -16,9 +16,10 @@ inspired by Claude Code. It works with free models.
 
 | Part | What it does |
 | --- | --- |
-| **Claude Style look** | Cream or charcoal colours, serif replies, rounded message box, orange send button and a greeting |
+| **Claude Style look** | Cream or charcoal colours, serif replies, rounded message box, orange send button and a greeting that follows the time of day |
 | **Commands** | Eight new commands, listed below |
 | **Skills under `/`** | Every skill you install gets its own `/` command. OpenCode alone calls skills with `@` |
+| **Humanizer skill** | Makes AI-sounding text read naturally. Made by [Siqi Chen](https://github.com/blader/humanizer) |
 | **Agents** | `selffix` finds, fixes and re-tests errors. `reviewer` checks code and cannot edit files |
 | **Working rules** | OpenCode keeps going until a fix is tested, plans big changes first and reports honestly |
 | **Always reply in English** | Even when you write in another language |
@@ -59,6 +60,29 @@ administrator password.
 
 ![The setup window](docs/setup.png)
 
+## Quick start
+
+1. Open your project folder in OpenCode and start a new session.
+2. Check that the model under the message box is the one you want.
+3. Type `/`, choose a command and describe what you need. For example:
+
+| To do this | Type this |
+| --- | --- |
+| Fix an error | `/fix The login page shows "Cannot read properties of undefined"` |
+| Understand code | `/explain src/auth.js` |
+| Write tests | `/test the calculateTotal function` |
+| Tidy up code | `/simplify src/report.py` |
+| Check for security problems | `/security-review the upload form` |
+| Make text sound natural | `/humanizer`, followed by your text |
+| Save a preference | `/remember Use tabs in this project` |
+| Save your work in Git | `/commit` |
+
+**Tips**
+
+- For a large change, choose **Plan** under the message box first. Read the plan, then switch to **Build**.
+- Start a new session for each new task. Long sessions make free models less reliable.
+- Paste the whole error message after `/fix`, not only the last line.
+
 ## What it cannot do
 
 - It does not make a free model as capable as Claude. Results depend on the model you choose.
@@ -76,7 +100,7 @@ administrator password.
 
 Everything is for the current user only.
 
-- `%USERPROFILE%\.config\opencode`: new files under `plugins`, `agents` and `commands`, a marked section in `AGENTS.md`,
+- `%USERPROFILE%\.config\opencode`: new files under `plugins`, `agents`, `commands` and `skills`, a marked section in `AGENTS.md`,
   and the default model and safety questions in `opencode.json`
 - `%USERPROFILE%\OpenCodeAsClaude`: a copy of the setup for removal, a list of what was added and `setup.log`
 - `HKEY_CURRENT_USER`: the uninstall entry
@@ -117,4 +141,5 @@ You can also install by hand: copy the folders in `src\opencode` to `%USERPROFIL
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The humanizer skill is by Siqi Chen and has its own
+[MIT license](src/opencode/skills/humanizer/LICENSE).
