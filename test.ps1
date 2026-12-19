@@ -29,6 +29,7 @@ try {
     Assert-That 'new: default model' ($config.model -eq 'opencode/deepseek-v4.1-flash-free')
     Assert-That 'new: six safety rules for both agents' ($config.agents.build.permissions.Count -eq 6 -and $config.agents.general.permissions.Count -eq 6)
     Assert-That 'new: 8 commands, 2 agents, theme' ((Get-ChildItem "$c\commands").Count -eq 8 -and (Get-ChildItem "$c\agents").Count -eq 2 -and (Test-Path "$c\plugins\claude-style-theme\gui-experimental.cjs"))
+    Assert-That 'new: skill commands' (Test-Path "$c\plugins\skill-commands\index.js")
     $before = Get-Snapshot $c
     Assert-That 'new: installing twice changes nothing' ((Invoke-Setup $one) -eq 0 -and (Get-Snapshot $c) -eq $before)
     Assert-That 'new: uninstalls' ((Invoke-Setup $one -Uninstall) -eq 0)

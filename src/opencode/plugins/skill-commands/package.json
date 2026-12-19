@@ -1,0 +1,10 @@
+{
+  "name": "skill-commands",
+  "version": "1.0.0",
+  "description": "Adds a / command for every installed OpenCode skill",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  }
+}

@@ -18,6 +18,7 @@ inspired by Claude Code. It works with free models.
 | --- | --- |
 | **Claude Style look** | Cream or charcoal colours, serif replies, rounded message box, orange send button and a greeting |
 | **Commands** | Eight new commands, listed below |
+| **Skills under `/`** | Every skill you install gets its own `/` command. OpenCode alone calls skills with `@` |
 | **Agents** | `selffix` finds, fixes and re-tests errors. `reviewer` checks code and cannot edit files |
 | **Working rules** | OpenCode keeps going until a fix is tested, plans big changes first and reports honestly |
 | **Always reply in English** | Even when you write in another language |
@@ -38,6 +39,9 @@ You can switch off any part in the setup window.
 | `/remember` | Saves a preference for future chats |
 | `/commit` | Reviews your changes and makes a Git commit |
 | `/pr` | Prepares a pull request and opens it after you approve |
+
+Skills work the same way: a skill called `humanizer` becomes `/humanizer`. New skills appear while OpenCode is open. If a
+command already has that name, the command is kept.
 
 `/commit` and `/pr` need [Git](https://git-scm.com). `/pr` also needs the [GitHub CLI](https://cli.github.com).
 
@@ -93,6 +97,7 @@ To switch off only the look, choose another theme. All of its styling belongs to
 | --- | --- |
 | **Claude Style** is not in the theme list | Close OpenCode fully and open it again |
 | A command is missing | Look in `OpenCodeAsClaude\setup.log` in your user folder. A command of your own with the same name is kept |
+| A skill is missing under `/` | Close OpenCode fully and open it again. Skills in a project folder work only in that project |
 | An older chat uses another model | Chats keep their model. Start a new chat |
 | `/commit` says Git was not found | Install Git, then close OpenCode fully and open it again |
 | The look changed after an OpenCode update | Please open an [issue](../../issues) with your OpenCode version |

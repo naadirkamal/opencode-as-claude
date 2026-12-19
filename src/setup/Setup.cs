@@ -71,7 +71,7 @@ namespace ClaudeKit
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(Px(660), Math.Min(Px(600), Screen.PrimaryScreen.WorkingArea.Height - Px(50)));
+            ClientSize = new Size(Px(660), Math.Min(Px(650), Screen.PrimaryScreen.WorkingArea.Height - Px(50)));
             Padding = new Padding(Px(20));
 
             title.Dock = DockStyle.Top; title.Font = new Font("Georgia", 18f); title.Height = Px(46);
@@ -112,6 +112,7 @@ namespace ClaudeKit
             string model = installer.CurrentModel();
             Choice(Part.Look, "Claude Style look", "Cream or charcoal colours, serif replies, rounded message box and a greeting.", true);
             Choice(Part.Commands, "Commands and agents", "/fix, /commit, /pr, /test, /simplify, /security-review, /explain and /remember, with two agents.", true);
+            Choice(Part.Skills, "Skills under /", "Every skill you install gets its own / command, as in Claude Code.", true);
             Choice(Part.Rules, "Working rules", "OpenCode fixes and re-tests errors by itself, plans big changes and reports honestly.", true);
             Choice(Part.English, "Always reply in English", "Even when you write in another language.", true);
             Choice(Part.Safety, "Safety questions", "Asks before common delete commands, git push, git reset --hard and git clean.", true);

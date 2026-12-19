@@ -14,7 +14,7 @@ using Microsoft.Win32;
 namespace ClaudeKit
 {
     [Flags]
-    internal enum Part { None = 0, Look = 1, Commands = 2, Rules = 4, English = 8, Safety = 16, FreeModel = 32, All = 63 }
+    internal enum Part { None = 0, Look = 1, Commands = 2, Rules = 4, English = 8, Safety = 16, FreeModel = 32, Skills = 64, All = 127 }
 
     /// <summary>What was added, kept so that it can be removed.</summary>
     internal class State
@@ -78,7 +78,8 @@ namespace ClaudeKit
             Directory.CreateDirectory(Root);
             Directory.CreateDirectory(Config);
             state = Load();
-            if ((parts & Part.Look) != 0) Try("Look", delegate { Copy("plugins/"); });
+            if ((parts & Part.Look) != 0) Try("Look", delegate { Copy("plugins/claude-style-theme/"); });
+            if ((parts & Part.Skills) != 0) Try("Skills under /", delegate { Copy("plugins/skill-commands/"); });
             if ((parts & Part.Commands) != 0) Try("Commands and agents", delegate { Copy("agents/"); Copy("commands/"); });
             if ((parts & Part.Rules) != 0) Try("Working rules", delegate { AddRules("rules"); });
             if ((parts & Part.English) != 0) Try("English replies", delegate { AddRules("english"); });
